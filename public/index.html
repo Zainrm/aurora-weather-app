@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aurora Dynamic Weather Forecast</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://apis.google.com/js/api.js" onload="typeof gapiLoaded==='function'&&gapiLoaded()"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+<div id="app" class="max-w-[1570px] mx-auto py-8">
+
+  <header class="text-center mb-10 relative">
+    <button id="theme-toggle" class="absolute right-0 top-0 p-3 rounded-full glass-card hover:bg-white/20 transition-all shadow-md">
+      <i id="theme-icon" data-lucide="sun" class="w-5 h-5 text-yellow-300"></i>
+    </button>
+    <div class="search-container" id="searchContainer">
+      <input id="cityInput" type="text" placeholder="Enter city name..." value="New York" class="search-input text-theme-primary" />
+      <button id="searchButton" class="search-button" title="Search">
+        <i data-lucide="search" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <h1 class="text-5xl lg:text-7xl font-extrabold tracking-tighter header-text-gradient">AURORA DYNAMIC FORECAST</h1>
+    <p class="mt-3 text-2xl font-semibold text-header-subtle" id="locationName">New York City, USA</p>
+    <p class="text-md text-theme-subtle" id="currentDate">Loading...</p>
+  </header>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-10 gap-6">
+
+    <div class="md:col-span-2 lg:col-span-4 space-y-6">
+      <div id="main-weather-card" class="glass-card p-8 rounded-3xl border-transparent hover:border-indigo-400">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between">
+          <div class="mb-6 sm:mb-0">
+            <div class="w-24 h-24 sm:w-32 sm:h-32">
+              <img id="weatherIcon" src="https://basmilius.github.io/weather-icons/production/fill/all/thunderstorms-rain.svg" alt="Weather" class="weather-icon" />
+            </div>
+            <span id="temperature" class="text-8xl lg:text-9xl font-bold text-current-temp inline-block mt-4">--°C</span>
+            <p id="weatherDescription" class="mt-2 text-4xl font-semibold text-theme-primary">Loading...</p>
+          </div>
+          <div class="text-right space-y-3">
+            <p id="tempRange"    class="text-theme-secondary text-xl font-medium">High -- | Low --</p>
+            <p id="windInfo"     class="text-theme-subtle text-lg">Wind: --</p>
+            <p id="pressureInfo" class="text-theme-subtle text-lg">Pressure: --</p>
+          </div>
+        </div>
+        <div class="mt-8">
+          <div class="flex justify-between text-sm mb-1 text-theme-subtle">
+            <span id="lowTempDisplay">-- Low</span>
+            <span id="highTempDisplay">-- High</span>
+          </div>
+          <div class="h-4 rounded-full bg-indigo-500/30 relative" style="overflow:visible;">
+            <div id="tempBar"    class="absolute h-full rounded-full temp-bar-gradient" style="width:48%;left:12%;"></div>
+            <div id="tempMarker" class="temp-marker" style="left:46%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="glass-card p-4 rounded-2xl flex flex-col items-start border-transparent hover:border-blue-400" style="background:linear-gradient(135deg,rgba(59,130,246,.2),rgba(255,255,255,.08))">
+          <i data-lucide="droplets" class="w-6 h-6 text-blue-400"></i>
+          <p class="text-theme-subtle text-sm mt-2">Humidity</p>
+          <p id="humidity" class="text-2xl font-bold text-theme-primary">--%</p>
+        </div>
+        <div class="glass-card p-4 rounded-2xl flex flex-col items-start border-transparent hover:border-teal-400" style="background:linear-gradient(135deg,rgba(20,184,166,.2),rgba(255,255,255,.08))">
+          <i data-lucide="send" class="w-6 h-6 text-teal-400"></i>
+          <p class="text-theme-subtle text-sm mt-2">Wind Speed</p>
+          <p id="windSpeed" class="text-2xl font-bold text-theme-primary">-- km/h</p>
+        </div>
+        <div class="glass-card p-4 rounded-2xl flex flex-col items-start border-transparent hover:border-yellow-400" style="background:linear-gradient(135deg,rgba(245,158,11,.2),rgba(255,255,255,.08))">
+          <i data-lucide="sun-dim" class="w-6 h-6 text-yellow-400"></i>
+          <p class="text-theme-subtle text-sm mt-2">UV Index</p>
+          <p id="uvIndex" class="text-2xl font-bold text-theme-primary">--</p>
+        </div>
+        <div class="glass-card p-4 rounded-2xl flex flex-col items-start border-transparent hover:border-purple-400" style="background:linear-gradient(135deg,rgba(168,85,247,.2),rgba(255,255,255,.08))">
+          <i data-lucide="cloud-rain" class="w-6 h-6 text-purple-400"></i>
+          <p class="text-theme-subtle text-sm mt-2">Precipitation</p>
+          <p id="precipitation" class="text-2xl font-bold text-theme-primary">-- mm</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:col-span-3 space-y-6">
+      <div class="glass-card p-6 rounded-3xl h-full flex flex-col border-transparent hover:border-red-400">
+        <h2 class="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-red-400 flex items-center mb-4">
+          <i data-lucide="zap" class="w-6 h-6 mr-2"></i> AI Smart Recommendations
+        </h2>
+        <p class="text-theme-subtle mb-4 text-sm">Personalized advice for current conditions and your schedule.</p>
+        <div id="recommendationsContainer" class="space-y-3 flex-grow">
+          <div id="recommendationStatic1" class="p-3 bg-white/5 rounded-xl border-l-4 border-yellow-500">
+            <p class="font-semibold text-theme-primary">Safety Alert: Flash Floods</p>
+            <p class="text-xs text-theme-secondary">Avoid low-lying roads after 7 PM due to extreme rainfall risk.</p>
+          </div>
+          <div id="recommendationStatic2" class="p-3 bg-white/5 rounded-xl border-l-4 border-cyan-500">
+            <p class="font-semibold text-theme-primary">Attire &amp; Gear</p>
+            <p class="text-xs text-theme-secondary">Wear waterproof boots and ensure your phone is charged.</p>
+          </div>
+          <div id="recommendationStatic3" class="p-3 bg-white/5 rounded-xl border-l-4 border-green-500">
+            <p class="font-semibold text-theme-primary">Pet Safety</p>
+            <p class="text-xs text-theme-secondary">Bring outdoor pets indoors as thunder activity is increasing.</p>
+          </div>
+          <div id="recommendationsList" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:col-span-3 space-y-6">
+      <div class="glass-card p-6 rounded-3xl h-full border-transparent hover:border-purple-400">
+        <h2 class="card-heading-centered text-2xl font-bold mb-4">
+          <i data-lucide="calendar" class="w-6 h-6" style="color:#a78bfa"></i>
+          <span class="text-transparent bg-clip-text" style="background-image:linear-gradient(to right,#a78bfa,#ec4899,#f59e0b);-webkit-background-clip:text;background-clip:text">Today's Event Forecast</span>
+        </h2>
+        <p class="text-theme-subtle mb-4 text-sm text-center">Weather impact on your scheduled events.</p>
+        <div class="calendar-auth-buttons">
+          <button id="authorize_button" class="calendar-btn connect">
+            <i data-lucide="google" class="w-4 h-4"></i>
+            <span>Connect Calendar</span>
+          </button>
+          <button id="refresh_button" class="calendar-btn refresh" title="Refresh">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+          <button id="signout_button" class="calendar-btn disconnect hidden">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            Disconnect
+          </button>
+        </div>
+        <div id="calendarEventsContainer" class="space-y-3">
+          <div class="p-3 rounded-xl border-l-4 event-impact-severe bg-white/5">
+            <div class="flex justify-between items-center">
+              <span class="font-semibold text-theme-primary">Outdoor Wedding</span>
+              <span class="text-xs font-medium px-2 py-0.5 rounded-full text-white bg-red-600/70">Severe</span>
+            </div>
+            <p class="text-xs text-theme-secondary mt-1">3:00 PM — Central Park</p>
+            <p class="text-sm text-impact-severe mt-1 font-medium">Impact: Downpour during ceremony. Must move indoors.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="commute-section" class="mt-8 p-6 rounded-3xl border border-transparent hover:border-indigo-400 transition-all duration-300">
+    <h2 class="text-2xl font-bold text-theme-primary mb-1 flex items-center">
+      <i data-lucide="car" class="w-6 h-6 mr-2"></i> Smart Commute Risk Predictor
+    </h2>
+    <p class="text-theme-subtle text-sm mb-5">AI-powered commute safety analysis based on current weather conditions.</p>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="space-y-4">
+        <div class="flex items-center gap-4">
+          <span id="risk-badge" class="risk-badge">Waiting...</span>
+          <span id="risk-confidence" class="text-sm text-theme-subtle"></span>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-theme-secondary mb-1">My Commute Mode</label>
+          <select id="commute-mode">
+            <option value="car">🚗 Car</option>
+            <option value="bike">🚲 Bike</option>
+            <option value="walk">🚶 Walk</option>
+            <option value="public_transit">🚆 Public Transit</option>
+          </select>
+        </div>
+        <div id="risk-factors"></div>
+      </div>
+      <div class="space-y-4">
+        <div id="risk-recs"></div>
+        <div>
+          <button id="show-details" class="glass-card px-4 py-2 rounded-xl text-sm text-theme-secondary hover:bg-white/10 transition">
+            📊 Show Detailed Analysis
+          </button>
+          <div id="prob-details" style="display:none;" class="mt-3">
+            <p class="text-sm font-semibold text-theme-secondary mb-1">Probability Breakdown</p>
+            <div id="prob-breakdown"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-8 glass-card p-6 rounded-3xl border-transparent hover:border-cyan-400">
+    <h2 class="text-2xl font-bold text-theme-primary mb-4 flex items-center">
+      <i data-lucide="calendar-check" class="w-6 h-6 mr-2"></i> 5-Day Extended Forecast
+    </h2>
+    <div id="forecastContainer" class="space-y-2"></div>
+  </div>
+
+</div>
+
+<!-- Chatbot — must be direct children of body, outside any transformed/filter ancestor -->
+<div id="chatbot-icon">💬</div>
+<div id="chatbot-window">
+  <div id="chat-header">
+    <span>Weather Assistant</span>
+    <button id="close-chat">×</button>
+  </div>
+  <div id="chat-messages">
+    <div class="message bot">Hello! I'm your Aurora weather assistant. Ask me anything about the weather, your commute, or upcoming events.</div>
+  </div>
+  <div id="chat-input-container">
+    <input type="text" id="chat-input" placeholder="Ask me anything..." />
+    <button id="send-button"><i data-lucide="send" class="w-4 h-4"></i></button>
+  </div>
+</div>
+
+<div id="messageBox"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

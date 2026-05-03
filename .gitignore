@@ -1,0 +1,6 @@
+node_modules/ 
+.env 
+*.pkl 
+__pycache__/ 
+.DS_Store 
+chat_history.txt 
